@@ -37,21 +37,6 @@ namespace AudioLink
         public Toggle autoGainToggle;
         public Toggle powerToggle;
 
-        private float _initGain;
-        private float _initTreble;
-        private float _initBass;
-        private float _initFadeLength;
-        private float _initFadeExpFalloff;
-        private bool _initAutoGain;
-        private float _initX0;
-        private float _initX1;
-        private float _initX2;
-        private float _initX3;
-        private float _initThreshold0;
-        private float _initThreshold1;
-        private float _initThreshold2;
-        private float _initThreshold3;
-
         private RectTransform _threshold0Rect;
         private RectTransform _threshold1Rect;
         private RectTransform _threshold2Rect;
@@ -141,6 +126,8 @@ namespace AudioLink
                 return;
             }
 
+            audioLink.StoreDefaults();
+
             if (themeColorController == null)
             {
                 // This is here in case someone upgraded AudioLink, which updates
@@ -164,18 +151,6 @@ namespace AudioLink
 
             GetSettings();
 
-            _initGain = gainSlider.value;
-            _initFadeLength = fadeLengthSlider.value;
-            _initFadeExpFalloff = fadeExpFalloffSlider.value;
-            _initAutoGain = autoGainToggle.isOn;
-            _initX0 = x0Slider.value;
-            _initX1 = x1Slider.value;
-            _initX2 = x2Slider.value;
-            _initX3 = x3Slider.value;
-            _initThreshold0 = threshold0Slider.value;
-            _initThreshold1 = threshold1Slider.value;
-            _initThreshold2 = threshold2Slider.value;
-            _initThreshold3 = threshold3Slider.value;
             _threshold0Rect = threshold0Slider.GetComponent<RectTransform>();
             _threshold1Rect = threshold1Slider.GetComponent<RectTransform>();
             _threshold2Rect = threshold2Slider.GetComponent<RectTransform>();
@@ -289,21 +264,9 @@ namespace AudioLink
 
         public void ResetSettings()
         {
-            gainSlider.value = _initGain;
-            fadeLengthSlider.value = _initFadeLength;
-            fadeExpFalloffSlider.value = _initFadeExpFalloff;
-            autoGainToggle.isOn = _initAutoGain;
-            x0Slider.value = _initX0;
-            x1Slider.value = _initX1;
-            x2Slider.value = _initX2;
-            x3Slider.value = _initX3;
-            threshold0Slider.value = _initThreshold0;
-            threshold1Slider.value = _initThreshold1;
-            threshold2Slider.value = _initThreshold2;
-            threshold3Slider.value = _initThreshold3;
-            if (themeColorController != null)
+            if (audioLink != null)
             {
-                themeColorController.ResetThemeColors();
+                audioLink.ResetSettings();
             }
         }
 

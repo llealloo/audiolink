@@ -39,7 +39,6 @@ namespace AudioLink
 
         public Material audioLinkUI; // Initialized by AudioLinkController.
 
-        private Color[] _initCustomThemeColors;
         private int _initThemeColorMode;
 
         private bool _processGUIEvents = true;
@@ -52,11 +51,6 @@ namespace AudioLink
         public int customColorIndex = 0;
 
         [HideInInspector] public bool networkSynced = true;
-
-        private void Start()
-        {
-            _initCustomThemeColors = GetCustomThemeColors();
-        }
 
         public void SelectCustomColor0() { SelectCustomColorN(0); }
         public void SelectCustomColor1() { SelectCustomColorN(1); }
@@ -150,13 +144,10 @@ namespace AudioLink
 
         public void ResetThemeColors()
         {
-            _themeColorMode = _initThemeColorMode;
-
-            SetCustomThemeColors(_initCustomThemeColors);
-
-            UpdateGUI();
-            UpdateAudioLinkThemeColors();
-            SyncThemeColors();
+            if (audioLink != null)
+            {
+                audioLink.ResetThemeColors();
+            }
         }
 
         public void UpdateGUI()
@@ -204,11 +195,8 @@ namespace AudioLink
                 audioLink.customThemeColor3
             });
 
-            //shallow copy of the array
-            _initCustomThemeColors = GetCustomThemeColors();
-
-            _initThemeColorMode = audioLink.themeColorMode;
-            _themeColorMode = _initThemeColorMode;
+            _initThemeColorMode = audioLink.DefaultThemeColorMode;
+            _themeColorMode = audioLink.themeColorMode;
 
             UpdateGUI();
             UpdateAudioLinkThemeColors();

@@ -142,6 +142,27 @@ namespace AudioLink
         private AudioLinkController[] _controllers = new AudioLinkController[0];
         private ControllerSyncMode _controllerSyncMode = ControllerSyncMode.None;
 
+        private bool _hasDefaults;
+        private float _defaultGain;
+        private float _defaultFadeLength;
+        private float _defaultFadeExpFalloff;
+        private bool _defaultAutogain;
+        private float _defaultX0;
+        private float _defaultX1;
+        private float _defaultX2;
+        private float _defaultX3;
+        private float _defaultThreshold0;
+        private float _defaultThreshold1;
+        private float _defaultThreshold2;
+        private float _defaultThreshold3;
+        private int _defaultThemeColorMode;
+        private Color _defaultCustomThemeColor0;
+        private Color _defaultCustomThemeColor1;
+        private Color _defaultCustomThemeColor2;
+        private Color _defaultCustomThemeColor3;
+
+        public int DefaultThemeColorMode => _defaultThemeColorMode;
+
 #if UDONSHARP
         [UdonSynced] private float _syncedGain;
         [UdonSynced] private float _syncedFadeLength;
@@ -850,6 +871,62 @@ namespace AudioLink
         {
             UpdateGlobalString(_StringCustom1, customString1);
             UpdateGlobalString(_StringCustom2, customString2);
+        }
+
+        public void StoreDefaults()
+        {
+            if (_hasDefaults)
+            {
+                return;
+            }
+
+            _defaultGain = gain;
+            _defaultFadeLength = fadeLength;
+            _defaultFadeExpFalloff = fadeExpFalloff;
+            _defaultAutogain = autogain;
+            _defaultX0 = x0;
+            _defaultX1 = x1;
+            _defaultX2 = x2;
+            _defaultX3 = x3;
+            _defaultThreshold0 = threshold0;
+            _defaultThreshold1 = threshold1;
+            _defaultThreshold2 = threshold2;
+            _defaultThreshold3 = threshold3;
+            _defaultThemeColorMode = themeColorMode;
+            _defaultCustomThemeColor0 = customThemeColor0;
+            _defaultCustomThemeColor1 = customThemeColor1;
+            _defaultCustomThemeColor2 = customThemeColor2;
+            _defaultCustomThemeColor3 = customThemeColor3;
+            _hasDefaults = true;
+        }
+
+        public void ResetSettings()
+        {
+            gain = _defaultGain;
+            fadeLength = _defaultFadeLength;
+            fadeExpFalloff = _defaultFadeExpFalloff;
+            autogain = _defaultAutogain;
+            x0 = _defaultX0;
+            x1 = _defaultX1;
+            x2 = _defaultX2;
+            x3 = _defaultX3;
+            threshold0 = _defaultThreshold0;
+            threshold1 = _defaultThreshold1;
+            threshold2 = _defaultThreshold2;
+            threshold3 = _defaultThreshold3;
+            UpdateSettings();
+            ResetThemeColors();
+        }
+
+        public void ResetThemeColors()
+        {
+            themeColorMode = _defaultThemeColorMode;
+            customThemeColor0 = _defaultCustomThemeColor0;
+            customThemeColor1 = _defaultCustomThemeColor1;
+            customThemeColor2 = _defaultCustomThemeColor2;
+            customThemeColor3 = _defaultCustomThemeColor3;
+            UpdateThemeColors();
+            SyncSettings();
         }
 
         public void RegisterController(AudioLinkController controller, ControllerSyncMode syncMode)
