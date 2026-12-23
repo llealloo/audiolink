@@ -138,6 +138,53 @@ namespace AudioLink
         // Mechanism to provide sync'd instance time to all avatars.
         [UdonSynced] private double _masterInstanceJoinTime;
         private double _elapsedTime = 0;
+
+        private AudioLinkController[] _controllers = new AudioLinkController[0];
+        private ControllerSyncMode _controllerSyncMode = ControllerSyncMode.None;
+
+        private bool _hasDefaults;
+        private float _defaultGain;
+        private float _defaultFadeLength;
+        private float _defaultFadeExpFalloff;
+        private bool _defaultAutogain;
+        private float _defaultX0;
+        private float _defaultX1;
+        private float _defaultX2;
+        private float _defaultX3;
+        private float _defaultThreshold0;
+        private float _defaultThreshold1;
+        private float _defaultThreshold2;
+        private float _defaultThreshold3;
+        private int _defaultThemeColorMode;
+        private Color _defaultCustomThemeColor0;
+        private Color _defaultCustomThemeColor1;
+        private Color _defaultCustomThemeColor2;
+        private Color _defaultCustomThemeColor3;
+
+        public int DefaultThemeColorMode => _defaultThemeColorMode;
+        public bool HasControllers => _controllers.Length > 0;
+
+#if UDONSHARP
+        [UdonSynced] private float _syncedGain;
+        [UdonSynced] private float _syncedFadeLength;
+        [UdonSynced] private float _syncedFadeExpFalloff;
+        [UdonSynced] private bool _syncedAutogain;
+        [UdonSynced] private float _syncedX0;
+        [UdonSynced] private float _syncedX1;
+        [UdonSynced] private float _syncedX2;
+        [UdonSynced] private float _syncedX3;
+        [UdonSynced] private float _syncedThreshold0;
+        [UdonSynced] private float _syncedThreshold1;
+        [UdonSynced] private float _syncedThreshold2;
+        [UdonSynced] private float _syncedThreshold3;
+        [UdonSynced] private bool _syncedPower;
+        [UdonSynced] private int _syncedThemeColorMode;
+        [UdonSynced] private Color _syncedThemeColor0;
+        [UdonSynced] private Color _syncedThemeColor1;
+        [UdonSynced] private Color _syncedThemeColor2;
+        [UdonSynced] private Color _syncedThemeColor3;
+        private bool _receivedSettings;
+#endif
         private double _elapsedTimeMSW = 0;
         private int _networkTimeMS;
         private double _networkTimeMSAccumulatedError;
@@ -384,7 +431,7 @@ namespace AudioLink
 
             UpdateSettings();
             UpdateThemeColors();
-            UpdateCustomStrings();
+            ApplyCustomStrings();
             if (audioSource == null)
             {
                 Debug.LogWarning("[AudioLink] No audioSource provided. AudioLink will not do anything until an audio source has been assigned.");
@@ -644,7 +691,7 @@ namespace AudioLink
 #if UNITY_EDITOR
             UpdateSettings();
             UpdateThemeColors();
-            UpdateCustomStrings();
+            ApplyCustomStrings();
 
             // Handle updating the CRT when in-editor
             // mitigation for stacked CRT updates per frame when multiple views are selected.
@@ -816,22 +863,221 @@ namespace AudioLink
                 Networking.SetOwner(_localPlayer, gameObject);
 #endif
 
-            UpdateGlobalString(_StringCustom1, customString1);
-            UpdateGlobalString(_StringCustom2, customString2);
+            ApplyCustomStrings();
 
 #if UDONSHARP
             RequestSerialization();
 #endif
         }
 
+        private void ApplyCustomStrings()
+        {
+            UpdateGlobalString(_StringCustom1, customString1);
+            UpdateGlobalString(_StringCustom2, customString2);
+        }
+
+        public void StoreDefaults()
+        {
+            if (_hasDefaults)
+            {
+                return;
+            }
+
+            _defaultGain = gain;
+            _defaultFadeLength = fadeLength;
+            _defaultFadeExpFalloff = fadeExpFalloff;
+            _defaultAutogain = autogain;
+            _defaultX0 = x0;
+            _defaultX1 = x1;
+            _defaultX2 = x2;
+            _defaultX3 = x3;
+            _defaultThreshold0 = threshold0;
+            _defaultThreshold1 = threshold1;
+            _defaultThreshold2 = threshold2;
+            _defaultThreshold3 = threshold3;
+            _defaultThemeColorMode = themeColorMode;
+            _defaultCustomThemeColor0 = customThemeColor0;
+            _defaultCustomThemeColor1 = customThemeColor1;
+            _defaultCustomThemeColor2 = customThemeColor2;
+            _defaultCustomThemeColor3 = customThemeColor3;
+            _hasDefaults = true;
+        }
+
+        public void ResetSettings()
+        {
+            gain = _defaultGain;
+            fadeLength = _defaultFadeLength;
+            fadeExpFalloff = _defaultFadeExpFalloff;
+            autogain = _defaultAutogain;
+            x0 = _defaultX0;
+            x1 = _defaultX1;
+            x2 = _defaultX2;
+            x3 = _defaultX3;
+            threshold0 = _defaultThreshold0;
+            threshold1 = _defaultThreshold1;
+            threshold2 = _defaultThreshold2;
+            threshold3 = _defaultThreshold3;
+            UpdateSettings();
+            ResetThemeColors();
+        }
+
+        public void ResetThemeColors()
+        {
+            themeColorMode = _defaultThemeColorMode;
+            customThemeColor0 = _defaultCustomThemeColor0;
+            customThemeColor1 = _defaultCustomThemeColor1;
+            customThemeColor2 = _defaultCustomThemeColor2;
+            customThemeColor3 = _defaultCustomThemeColor3;
+            UpdateThemeColors();
+            SyncSettings();
+        }
+
+        public void RegisterController(AudioLinkController controller, ControllerSyncMode syncMode)
+        {
+            _controllerSyncMode = syncMode;
+
+            bool registered = false;
+            for (int i = 0; i < _controllers.Length; i++)
+            {
+                if (_controllers[i] == controller)
+                {
+                    registered = true;
+                }
+            }
+
+            if (!registered)
+            {
+                AudioLinkController[] controllers = new AudioLinkController[_controllers.Length + 1];
+                for (int i = 0; i < _controllers.Length; i++)
+                {
+                    controllers[i] = _controllers[i];
+                }
+                controllers[_controllers.Length] = controller;
+                _controllers = controllers;
+            }
+
 #if UDONSHARP
+            if (_receivedSettings)
+            {
+                ApplySyncedSettings();
+                return;
+            }
+
+            if (Networking.IsOwner(gameObject))
+            {
+                StoreSyncedSettings();
+                RequestSerialization();
+            }
+#endif
+        }
+
+        public void SyncSettings()
+        {
+#if UDONSHARP
+            if (_controllerSyncMode != ControllerSyncMode.None)
+            {
+                if (!Networking.IsOwner(gameObject))
+                {
+                    Networking.SetOwner(_localPlayer, gameObject);
+                }
+
+                StoreSyncedSettings();
+                RequestSerialization();
+            }
+#endif
+
+            RefreshControllers();
+        }
+
+        private void RefreshControllers()
+        {
+            for (int i = 0; i < _controllers.Length; i++)
+            {
+                if (_controllers[i] != null)
+                {
+                    _controllers[i].RefreshFromAudioLink();
+                }
+            }
+        }
+
+#if UDONSHARP
+        private bool IsSynced(ControllerSyncMode setting)
+        {
+            return (int)_controllerSyncMode < (int)setting;
+        }
+
+        private void StoreSyncedSettings()
+        {
+            _syncedGain = gain;
+            _syncedFadeLength = fadeLength;
+            _syncedFadeExpFalloff = fadeExpFalloff;
+            _syncedAutogain = autogain;
+            _syncedX0 = x0;
+            _syncedX1 = x1;
+            _syncedX2 = x2;
+            _syncedX3 = x3;
+            _syncedThreshold0 = threshold0;
+            _syncedThreshold1 = threshold1;
+            _syncedThreshold2 = threshold2;
+            _syncedThreshold3 = threshold3;
+            _syncedPower = _audioLinkEnabled;
+            _syncedThemeColorMode = themeColorMode;
+            _syncedThemeColor0 = customThemeColor0;
+            _syncedThemeColor1 = customThemeColor1;
+            _syncedThemeColor2 = customThemeColor2;
+            _syncedThemeColor3 = customThemeColor3;
+        }
+
+        private void ApplySyncedSettings()
+        {
+            if (!IsSynced(ControllerSyncMode.None))
+            {
+                return;
+            }
+
+            if (IsSynced(ControllerSyncMode.ExcludePowerAndGain))
+            {
+                gain = _syncedGain;
+            }
+            fadeLength = _syncedFadeLength;
+            fadeExpFalloff = _syncedFadeExpFalloff;
+            autogain = _syncedAutogain;
+            x0 = _syncedX0;
+            x1 = _syncedX1;
+            x2 = _syncedX2;
+            x3 = _syncedX3;
+            threshold0 = _syncedThreshold0;
+            threshold1 = _syncedThreshold1;
+            threshold2 = _syncedThreshold2;
+            threshold3 = _syncedThreshold3;
+            UpdateSettings();
+
+            themeColorMode = _syncedThemeColorMode;
+            customThemeColor0 = _syncedThemeColor0;
+            customThemeColor1 = _syncedThemeColor1;
+            customThemeColor2 = _syncedThemeColor2;
+            customThemeColor3 = _syncedThemeColor3;
+            UpdateThemeColors();
+
+            if (IsSynced(ControllerSyncMode.ExcludePower))
+            {
+                SetAudioLinkState(_syncedPower);
+            }
+
+            RefreshControllers();
+        }
+
         public override void OnDeserialization()
         {
-            if (!Networking.IsOwner(gameObject))
+            if (Networking.IsOwner(gameObject))
             {
-                UpdateGlobalString(_StringCustom1, customString1);
-                UpdateGlobalString(_StringCustom2, customString2);
+                return;
             }
+
+            ApplyCustomStrings();
+
+            _receivedSettings = true;
+            ApplySyncedSettings();
         }
 #endif
 

@@ -37,25 +37,12 @@ namespace AudioLink
         public Toggle autoGainToggle;
         public Toggle powerToggle;
 
-        private float _initGain;
-        private float _initTreble;
-        private float _initBass;
-        private float _initFadeLength;
-        private float _initFadeExpFalloff;
-        private bool _initAutoGain;
-        private float _initX0;
-        private float _initX1;
-        private float _initX2;
-        private float _initX3;
-        private float _initThreshold0;
-        private float _initThreshold1;
-        private float _initThreshold2;
-        private float _initThreshold3;
-
         private RectTransform _threshold0Rect;
         private RectTransform _threshold1Rect;
         private RectTransform _threshold2Rect;
         private RectTransform _threshold3Rect;
+
+        private bool _initialized;
 
         #region PropertyIDs
 
@@ -107,41 +94,33 @@ namespace AudioLink
             return controllerTransform.GetComponent<ThemeColorController>();
         }
 
-        private void UpdateSyncMode(Transform inputTransform, ControllerSyncMode userSyncMode, ControllerSyncMode desiredSyncMode)
+        private void DisableWidgetSync(Transform inputTransform)
         {
-
 #if UDONSHARP
-
-                inputTransform.GetComponent<UdonBehaviour>().enabled = (int)userSyncMode < (int)desiredSyncMode;
-
+            inputTransform.GetComponent<UdonBehaviour>().enabled = false;
 #endif
-
         }
 
         public void SetControllerSyncMode(ControllerSyncMode syncMode)
         {
+            DisableWidgetSync(gainSlider.transform);
+            DisableWidgetSync(fadeLengthSlider.transform);
+            DisableWidgetSync(fadeExpFalloffSlider.transform);
 
-            UpdateSyncMode(gainSlider.transform, syncMode, ControllerSyncMode.ExcludePowerAndGain);
-            UpdateSyncMode(fadeLengthSlider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(fadeExpFalloffSlider.transform, syncMode, ControllerSyncMode.None);
+            DisableWidgetSync(x0Slider.transform);
+            DisableWidgetSync(x1Slider.transform);
+            DisableWidgetSync(x2Slider.transform);
+            DisableWidgetSync(x3Slider.transform);
 
-            UpdateSyncMode(x0Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(x1Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(x2Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(x3Slider.transform, syncMode, ControllerSyncMode.None);
+            DisableWidgetSync(threshold0Slider.transform);
+            DisableWidgetSync(threshold1Slider.transform);
+            DisableWidgetSync(threshold2Slider.transform);
+            DisableWidgetSync(threshold3Slider.transform);
 
-            UpdateSyncMode(threshold0Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(threshold1Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(threshold2Slider.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(threshold3Slider.transform, syncMode, ControllerSyncMode.None);
+            DisableWidgetSync(autoGainToggle.transform);
+            DisableWidgetSync(powerToggle.transform);
 
-            UpdateSyncMode(autoGainToggle.transform, syncMode, ControllerSyncMode.None);
-            UpdateSyncMode(powerToggle.transform, syncMode, ControllerSyncMode.ExcludePower);
-
-            if (themeColorController != null)
-            {
-                themeColorController.networkSynced = (int)syncMode < (int)ControllerSyncMode.None;
-            }
+            audioLink.RegisterController(this, syncMode);
         }
 
         void Start()
@@ -152,6 +131,8 @@ namespace AudioLink
                 Debug.LogError("[AudioLink] Controller not connected to AudioLink");
                 return;
             }
+
+            audioLink.StoreDefaults();
 
             if (themeColorController == null)
             {
@@ -174,28 +155,25 @@ namespace AudioLink
                 themeColorController.InitializeAudioLinkThemeColors();
             }
 
-            SetControllerSyncMode(controllerSyncMode);
-
             GetSettings();
 
-            _initGain = gainSlider.value;
-            _initFadeLength = fadeLengthSlider.value;
-            _initFadeExpFalloff = fadeExpFalloffSlider.value;
-            _initAutoGain = autoGainToggle.isOn;
-            _initX0 = x0Slider.value;
-            _initX1 = x1Slider.value;
-            _initX2 = x2Slider.value;
-            _initX3 = x3Slider.value;
-            _initThreshold0 = threshold0Slider.value;
-            _initThreshold1 = threshold1Slider.value;
-            _initThreshold2 = threshold2Slider.value;
-            _initThreshold3 = threshold3Slider.value;
             _threshold0Rect = threshold0Slider.GetComponent<RectTransform>();
             _threshold1Rect = threshold1Slider.GetComponent<RectTransform>();
             _threshold2Rect = threshold2Slider.GetComponent<RectTransform>();
             _threshold3Rect = threshold3Slider.GetComponent<RectTransform>();
 
-            UpdateSettings();
+            if (audioLink.HasControllers)
+            {
+                powerToggle.SetIsOnWithoutNotify(audioLink.AudioLinkEnabled);
+            }
+            else
+            {
+                audioLink.SetAudioLinkState(powerToggle.isOn);
+            }
+
+            _initialized = true;
+            UpdateUI();
+            SetControllerSyncMode(controllerSyncMode);
         }
 
         private void GetSettings()
@@ -215,25 +193,21 @@ namespace AudioLink
             threshold1Slider.SetValueWithoutNotify(audioLink.threshold1);
             threshold2Slider.SetValueWithoutNotify(audioLink.threshold2);
             threshold3Slider.SetValueWithoutNotify(audioLink.threshold3);
-
-            // Send events
-#if UDONSHARP
-            gainSlider.GetComponent<GlobalSlider>().SlideUpdate();
-            fadeLengthSlider.GetComponent<GlobalSlider>().SlideUpdate();
-            fadeExpFalloffSlider.GetComponent<GlobalSlider>().SlideUpdate();
-            autoGainToggle.GetComponent<GlobalToggle>().ToggleUpdate();
-            x0Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            x1Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            x2Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            x3Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            threshold0Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            threshold1Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            threshold2Slider.GetComponent<GlobalSlider>().SlideUpdate();
-            threshold3Slider.GetComponent<GlobalSlider>().SlideUpdate();
-#endif
         }
 
-        public void UpdateSettings()
+        public void RefreshFromAudioLink()
+        {
+            GetSettings();
+            powerToggle.SetIsOnWithoutNotify(audioLink.AudioLinkEnabled);
+            UpdateUI();
+
+            if (themeColorController != null)
+            {
+                themeColorController.RefreshFromAudioLink();
+            }
+        }
+
+        private void UpdateUI()
         {
             InitIDs();
             // Update Sliders
@@ -263,6 +237,16 @@ namespace AudioLink
             audioLinkUI.SetFloat(_ExpFalloff, fadeExpFalloffSlider.value);
             audioLinkUI.SetInt(_AutoGain, autoGainToggle.isOn ? 1 : 0);
             audioLinkUI.SetInt(_Power, powerToggle.isOn ? 1 : 0);
+        }
+
+        public void UpdateSettings()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            UpdateUI();
 
             if (audioLink == null)
             {
@@ -289,25 +273,15 @@ namespace AudioLink
 
             // Toggle
             audioLink.SetAudioLinkState(powerToggle.isOn);
+
+            audioLink.SyncSettings();
         }
 
         public void ResetSettings()
         {
-            gainSlider.value = _initGain;
-            fadeLengthSlider.value = _initFadeLength;
-            fadeExpFalloffSlider.value = _initFadeExpFalloff;
-            autoGainToggle.isOn = _initAutoGain;
-            x0Slider.value = _initX0;
-            x1Slider.value = _initX1;
-            x2Slider.value = _initX2;
-            x3Slider.value = _initX3;
-            threshold0Slider.value = _initThreshold0;
-            threshold1Slider.value = _initThreshold1;
-            threshold2Slider.value = _initThreshold2;
-            threshold3Slider.value = _initThreshold3;
-            if (themeColorController != null)
+            if (audioLink != null)
             {
-                themeColorController.ResetThemeColors();
+                audioLink.ResetSettings();
             }
         }
 
