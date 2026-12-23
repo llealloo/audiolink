@@ -19,7 +19,7 @@ namespace AudioLink
         public float fromWeight = 0.0f;
         [Range(0.0f, 1.0f)]
         public float toWeight = 1.0f;
-        
+
         private PostProcessVolume _postProcessVolume;
 
         void Start()

@@ -22,7 +22,7 @@ namespace AudioLink.Editor
             fromValue = EditorGUI.FloatField(floatRect, fromValue);
 
             EditorGUI.MinMaxSlider(sliderRect, ref fromValue, ref toValue, minValue, maxValue);
-                
+
             floatRect.x += sliderRect.width + fieldWidth + (fieldSpacing * 2.0f);
             toValue = EditorGUI.FloatField(floatRect, toValue);
         }
