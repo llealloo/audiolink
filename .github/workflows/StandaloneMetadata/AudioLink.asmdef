@@ -1,6 +1,7 @@
 {
     "name": "AudioLink",
     "references": [
+        "Unity.Postprocessing.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
