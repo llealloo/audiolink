@@ -156,9 +156,17 @@ namespace AudioLink
             _threshold2Rect = threshold2Slider.GetComponent<RectTransform>();
             _threshold3Rect = threshold3Slider.GetComponent<RectTransform>();
 
+            if (audioLink.HasControllers)
+            {
+                powerToggle.SetIsOnWithoutNotify(audioLink.AudioLinkEnabled);
+            }
+            else
+            {
+                audioLink.SetAudioLinkState(powerToggle.isOn);
+            }
+
             _initialized = true;
             UpdateUI();
-            audioLink.SetAudioLinkState(powerToggle.isOn);
             SetControllerSyncMode(controllerSyncMode);
         }
 

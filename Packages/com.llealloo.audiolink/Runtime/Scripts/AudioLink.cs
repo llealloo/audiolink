@@ -162,6 +162,7 @@ namespace AudioLink
         private Color _defaultCustomThemeColor3;
 
         public int DefaultThemeColorMode => _defaultThemeColorMode;
+        public bool HasControllers => _controllers.Length > 0;
 
 #if UDONSHARP
         [UdonSynced] private float _syncedGain;
