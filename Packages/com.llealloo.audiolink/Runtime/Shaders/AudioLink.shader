@@ -146,13 +146,13 @@ Shader "AudioLink/Internal/AudioLink"
             //Forcing consistant audiolink advancement independant of frames per second.
             void AudioLink4BandHistoryClock(float4 previousClock, out float4 nextClock, out uint steps)
             {
-                float2 now = _AdvancedTimeProps0.xy;
+                float now = _Time.y;
                 steps = 0;
                 float fractionalSteps = previousClock.x;
 
                 if (previousClock.w > 0.5)
                 {
-                    float elapsed = now.x - previousClock.y + (now.y - previousClock.z) * 1024.0;
+                    float elapsed = now - previousClock.y;
                     if (elapsed < 0.0)
                     {
                         fractionalSteps = 0.0;
@@ -169,7 +169,7 @@ Shader "AudioLink/Internal/AudioLink"
                 {
                     fractionalSteps = 0.0;
                 }
-                nextClock = float4(fractionalSteps, now.x, now.y, 1.0);
+                nextClock = float4(fractionalSteps, now, 0.0, 1.0);
             }
 
             // Encodes a uint so it can be read-out by AudioLinkDecodeDataAsUInt().
