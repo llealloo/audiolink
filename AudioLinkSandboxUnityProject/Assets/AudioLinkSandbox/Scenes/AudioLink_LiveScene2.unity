@@ -73671,8 +73671,8 @@ MonoBehaviour:
     </style><style="Title>First
     Steps</style>
 
-    <style="Normal">In AudioLink 1.0, the base module used a 128px
-    x 4px CustomRenderTexture (CRT) with 4 frequency "bins" and 128 points of history
+    <style="Normal">In AudioLink 1.0, the base module used a 32px
+    x 4px CustomRenderTexture (CRT) with 4 frequency "bins" and 32 points of history
     (referred to as delay). The AudioLink CRT was available as a drop-in texture
     for world shaders. This texture could be cropped or mapped across surfaces, bringing
     light driven by audio to a once static surface.'
@@ -107241,7 +107241,7 @@ MonoBehaviour:
     available texture via GrabPass, <color=#FF80FF>llealloo</color> updated AudioLink
     to include the feature- making the data accessible to all active shaders in a
     VRC instance. \n\nMost importantly, _AudioTexture became accessible on avatars.
-    However at the time, it was limited to the data shown above: a 128px x 4px histogram
+    However at the time, it was limited to the data shown above: a 32px x 4px histogram
     of 4 frequency bins."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 08881ae9dba0d714795574fc9d494892, type: 2}
